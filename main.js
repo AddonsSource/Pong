@@ -177,12 +177,36 @@
 
   window.NetReconNewUI = window.NetReconNewUI || {};
   if (window.NetReconNewUI.registerAddonCommands) {
+    // Registering the command is still required - wireExtensionToolActions
+    // (the shell's own click handler on the Start button) checks
+    // commandBus.has() before invoking anything, and shows "Command not
+    // available" in the output box if nothing's registered. The actual
+    // game-mounting work happens below instead, in a delegated click
+    // listener - see why.
     window.NetReconNewUI.registerAddonCommands("pong", {
       "pong:start": function () {
-        var container = document.getElementById("v1ToolDetail");
-        if (container) buildGame(container);
         return "Gra wystartowała - steruj myszką nad planszą.";
       },
     });
   }
+
+  // A detached/floating copy of this tool card (the app's "pop out" ⇄
+  // feature) has its own <div class="tool-detail"> but WITHOUT
+  // #v1ToolDetail's id - panels-runtime.js's stripIds() deliberately
+  // strips every id when cloning a tool's markup into a detached card, to
+  // avoid two elements sharing the same id in the live DOM. Command
+  // handlers only ever receive `args` (see command-bus-runtime.js), never
+  // which DOM element was clicked, so getElementById("v1ToolDetail")
+  // above would silently do nothing for a detached card's Start button.
+  // A delegated click listener sidesteps that entirely: it reads the
+  // REAL clicked element and walks up to whichever ".tool-detail" (both
+  // the main one and every detached one carry this class) actually
+  // contains it, so Start works the same way regardless of where the
+  // card currently lives.
+  document.addEventListener("click", function (event) {
+    var btn = event.target && event.target.closest ? event.target.closest('[data-ext-action-command="pong:start"]') : null;
+    if (!btn) return;
+    var container = btn.closest(".tool-detail");
+    if (container) buildGame(container);
+  });
 })();
