@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pong</title>
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #0a0a0a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Courier New", monospace;
+    overflow: hidden;
+  }
+  #wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  #score {
+    color: #e8e8e8;
+    font-size: 32px;
+    letter-spacing: 12px;
+  }
+  #score span {
+    display: inline-block;
+    min-width: 40px;
+    text-align: center;
+  }
+  canvas {
+    background: #000;
+    border: 2px solid #444;
+    cursor: none;
+  }
+  #hint {
+    color: #666;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+  <div id="wrap">
+    <div id="score"><span id="scorePlayer">0</span> : <span id="scoreCpu">0</span></div>
+    <canvas id="game" width="800" height="500"></canvas>
+    <div id="hint">Ruch myszką w obrębie planszy steruje Twoim paletkiem.</div>
+  </div>
+
+<script>
+(function () {
+  var canvas = document.getElementById("game");
+  var ctx = canvas.getContext("2d");
+  var W = canvas.width;
+  var H = canvas.height;
+
+  var PADDLE_W = 12;
+  var PADDLE_H = 90;
+  var BALL_SIZE = 12;
+  var PLAYER_X = 20;
+  var CPU_X = W - 20 - PADDLE_W;
+
+  var player = { y: H / 2 - PADDLE_H / 2 };
+  var cpu = { y: H / 2 - PADDLE_H / 2, speed: 5.2 };
+  var ball = { x: W / 2, y: H / 2, vx: 0, vy: 0, speed: 6 };
+
+  var scorePlayer = 0;
+  var scoreCpu = 0;
+  var scorePlayerEl = document.getElementById("scorePlayer");
+  var scoreCpuEl = document.getElementById("scoreCpu");
+
+  function resetBall(direction) {
+    ball.x = W / 2;
+    ball.y = H / 2;
+    var angle = (Math.random() * 0.6 - 0.3);
+    ball.vx = Math.cos(angle) * ball.speed * direction;
+    ball.vy = Math.sin(angle) * ball.speed;
+  }
+  resetBall(Math.random() < 0.5 ? 1 : -1);
+
+  // Player paddle follows the mouse Y position, clamped to the canvas -
+  // "sterowany myszką" per the request, no keyboard controls at all.
+  canvas.addEventListener("mousemove", function (event) {
+    var rect = canvas.getBoundingClientRect();
+    var scaleY = H / rect.height;
+    var y = (event.clientY - rect.top) * scaleY;
+    player.y = Math.max(0, Math.min(H - PADDLE_H, y - PADDLE_H / 2));
+  });
+
+  function updateCpu() {
+    var target = ball.y - PADDLE_H / 2;
+    var center = cpu.y + PADDLE_H / 2;
+    var diff = ball.y - center;
+    if (Math.abs(diff) > 4) {
+      cpu.y += Math.sign(diff) * Math.min(cpu.speed, Math.abs(diff));
+    }
+    cpu.y = Math.max(0, Math.min(H - PADDLE_H, cpu.y));
+  }
+
+  function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+    return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+  }
+
+  function update() {
+    ball.x += ball.vx;
+    ball.y += ball.vy;
+
+    if (ball.y <= 0) {
+      ball.y = 0;
+      ball.vy *= -1;
+    } else if (ball.y >= H - BALL_SIZE) {
+      ball.y = H - BALL_SIZE;
+      ball.vy *= -1;
+    }
+
+    if (ball.vx < 0 && rectsOverlap(ball.x, ball.y, BALL_SIZE, BALL_SIZE, PLAYER_X, player.y, PADDLE_W, PADDLE_H)) {
+      ball.x = PLAYER_X + PADDLE_W;
+      var hitPlayer = (ball.y + BALL_SIZE / 2 - (player.y + PADDLE_H / 2)) / (PADDLE_H / 2);
+      ball.speed = Math.min(ball.speed + 0.35, 14);
+      ball.vx = Math.cos(hitPlayer * 0.5) * ball.speed;
+      ball.vy = Math.sin(hitPlayer * 0.5) * ball.speed;
+    }
+
+    if (ball.vx > 0 && rectsOverlap(ball.x, ball.y, BALL_SIZE, BALL_SIZE, CPU_X, cpu.y, PADDLE_W, PADDLE_H)) {
+      ball.x = CPU_X - BALL_SIZE;
+      var hitCpu = (ball.y + BALL_SIZE / 2 - (cpu.y + PADDLE_H / 2)) / (PADDLE_H / 2);
+      ball.speed = Math.min(ball.speed + 0.35, 14);
+      ball.vx = -Math.cos(hitCpu * 0.5) * ball.speed;
+      ball.vy = Math.sin(hitCpu * 0.5) * ball.speed;
+    }
+
+    if (ball.x < -BALL_SIZE) {
+      scoreCpu += 1;
+      scoreCpuEl.textContent = String(scoreCpu);
+      ball.speed = 6;
+      resetBall(1);
+    } else if (ball.x > W + BALL_SIZE) {
+      scorePlayer += 1;
+      scorePlayerEl.textContent = String(scorePlayer);
+      ball.speed = 6;
+      resetBall(-1);
+    }
+
+    updateCpu();
+  }
+
+  function draw() {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = "#333";
+    ctx.setLineDash([8, 10]);
+    ctx.beginPath();
+    ctx.moveTo(W / 2, 0);
+    ctx.lineTo(W / 2, H);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = "#e8e8e8";
+    ctx.fillRect(PLAYER_X, player.y, PADDLE_W, PADDLE_H);
+    ctx.fillRect(CPU_X, cpu.y, PADDLE_W, PADDLE_H);
+    ctx.fillRect(ball.x, ball.y, BALL_SIZE, BALL_SIZE);
+  }
+
+  function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+</script>
+</body>
+</html>
