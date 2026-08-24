@@ -1,0 +1,30 @@
+{
+  "id": "pong",
+  "name": "Pong",
+  "version": "1.0.0",
+  "targetAppVersion": "2.8.4",
+  "description": "Retro Pong - graj myszką przeciwko komputerowi, prosto w centralnej zakładce.",
+  "permissions": [],
+  "contributions": {
+    "tools": {
+      "pong": {
+        "title": "Pong",
+        "text": "Klasyczny Pong. Steruj paletką myszką i zagraj przeciwko komputerowi.",
+        "points": [
+          "Sterowanie wyłącznie myszką",
+          "Tryb gracz kontra komputer",
+          "Wynik na żywo"
+        ],
+        "icon": "🏓",
+        "actions": [
+          { "label": "Start", "commandId": "pong:start" }
+        ],
+        "ui": { "showAsTab": true }
+      }
+    },
+    "commands": {},
+    "menuActions": {},
+    "i18n": {},
+    "optionsMenu": {}
+  }
+}
